@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b36">
+<title>WeatherCast — Live Weather</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,Arial;color:#f7f9ff;background:radial-gradient(ellipse at 15% 5%,#244b79,transparent 40%),linear-gradient(145deg,#0b1226,#182d4a)}
+main{width:min(950px,92%);margin:auto;padding:30px 0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.brand{font-size:25px;font-weight:800}.brand span{color:#8de1ff}.tag{color:#b6c5df;font-size:12px;letter-spacing:2px}
+form{display:flex;gap:10px;padding:9px;border:1px solid #ffffff30;border-radius:17px;background:#ffffff12}input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;padding:10px;font-size:16px}input::placeholder{color:#b6c5df}button{border:0;border-radius:12px;padding:0 22px;font-weight:bold;background:#8de1ff;color:#10203a}
+.status{color:#b6c5df;font-size:13px;margin:12px 4px;min-height:20px}.hero,.tile,.day{border:1px solid #ffffff25;background:#ffffff12;backdrop-filter:blur(12px);border-radius:22px}.hero{padding:28px;margin-top:20px}.place{color:#b6c5df}.current{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}.temp{font-size:clamp(65px,12vw,100px);font-weight:750;letter-spacing:-5px}.condition{font-size:20px}.bigicon{font-size:90px}.range{color:#b6c5df;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}.tile{padding:17px}.tile small{display:block;color:#b6c5df;margin-bottom:8px}.tile strong{font-size:21px}.section{margin:28px 0 13px}.forecast{display:grid;grid-template-columns:repeat(7,1fr);gap:9px}.day{text-align:center;padding:14px 6px}.day small,.day span{color:#b6c5df}.day .ico{font-size:27px;margin:9px 0}.day strong{display:block;font-size:13px}.day span{display:block;font-size:11px;margin-top:5px}.footer{text-align:center;color:#9eafce;font-size:12px;margin:28px 0}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.forecast{grid-template-columns:repeat(4,1fr)}.tag{display:none}.hero{padding:20px}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand">☁ Weather<span>Cast</span></div><div class="tag">LIVE WEATHER • WORLDWIDE</div></header>
+<form id="search"><input id="city" value="Aligarh" placeholder="Search city, e.g. Delhi" aria-label="City"><button id="go">Search</button></form>
+<div class="status" id="status">Loading weather…</div>
+<section class="hero"><div class="place" id="place">Aligarh, India</div><div class="current"><div><div class="temp" id="temp">--°</div><div class="condition" id="condition">Loading…</div><div class="range" id="range">High: --° • Low: --°</div></div><div class="bigicon" id="icon">🌤️</div></div></section>
+<section class="grid"><div class="tile"><small>Feels like</small><strong id="feels">--°</strong></div><div class="tile"><small>Humidity</small><strong id="humidity">--%</strong></div><div class="tile"><small>Wind speed</small><strong id="wind">-- km/h</strong></div><div class="tile"><small>UV index</small><strong id="uv">--</strong></div></section>
+<h2 class="section">7-day forecast</h2><section class="forecast" id="forecast"></section>
+<div class="footer">Weather data by Open-Meteo • Free to use • No API key required</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const codes={0:['Clear sky','☀️'],1:['Mainly clear','🌤️'],2:['Partly cloudy','⛅'],3:['Overcast','☁️'],45:['Fog','🌫️'],48:['Fog','🌫️'],51:['Drizzle','🌦️'],53:['Drizzle','🌦️'],55:['Heavy drizzle','🌧️'],61:['Light rain','🌧️'],63:['Rain','🌧️'],65:['Heavy rain','🌧️'],71:['Light snow','🌨️'],73:['Snow','❄️'],75:['Heavy snow','❄️'],80:['Rain showers','🌦️'],81:['Rain showers','🌧️'],82:['Heavy showers','⛈️'],95:['Thunderstorm','⛈️'],96:['Thunderstorm','⛈️'],99:['Thunderstorm','⛈️']};
+function desc(c){return codes[c]||['Cloudy','☁️']}
+async function load(city){$('status').textContent='Finding '+city+'…';$('go').disabled=true;try{
+let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(city)+'&count=1&language=en&format=json');let gj=await g.json();if(!gj.results?.length)throw Error('City not found. Check spelling.');
+let p=gj.results[0];let u='https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&timezone=auto&forecast_days=7';
+let r=await fetch(u);let d=await r.json(),c=d.current,day=d.daily;let [label,emoji]=desc(c.weather_code);
+$('place').textContent=[p.name,p.admin1,p.country].filter(Boolean).join(', ');$('temp').textContent=Math.round(c.temperature_2m)+'°';$('condition').textContent=label;$('icon').textContent=emoji;
+$('range').textContent='High: '+Math.round(day.temperature_2m_max[0])+'° • Low: '+Math.round(day.temperature_2m_min[0])+'°';
+$('feels').textContent=Math.round(c.apparent_temperature)+'°';$('humidity').textContent=c.relative_humidity_2m+'%';$('wind').textContent=Math.round(c.wind_speed_10m)+' km/h';$('uv').textContent=day.uv_index_max[0];
+$('forecast').innerHTML=day.time.map((v,i)=>{let [l,e]=desc(day.weather_code[i]);let dt=new Date(v+'T12:00:00');return '<div class="day"><small>'+(i===0?'Today':dt.toLocaleDateString('en',{weekday:'short'}))+'</small><div class="ico">'+e+'</div><strong>'+Math.round(day.temperature_2m_max[i])+'° / '+Math.round(day.temperature_2m_min[i])+'°</strong><span>'+l+'</span></div>'}).join('');
+$('status').textContent='Weather updated • '+d.timezone;
+}catch(e){$('status').textContent=e.message||'Unable to load weather. Try again.'}finally{$('go').disabled=false}}
+$('search').addEventListener('submit',e=>{e.preventDefault();if($('city').value.trim())load($('city').value.trim())});load('Aligarh');
+</script></body></html>
